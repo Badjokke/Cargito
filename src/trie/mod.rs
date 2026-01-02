@@ -3,7 +3,7 @@ use std::collections::HashMap;
 struct Node<T> {
     children: HashMap<String, Node<T>>,
     static_segment: Option<String>,
-    dynamic_segment: Option<String>,
+    dynamic_segment: Option<Box<Node<T>>>,
     value: Option<T>,
 }
 
@@ -46,7 +46,8 @@ impl<T> SegmentTrie<T> {
             let segment_key = String::from(segment);
             if let None = current_node.children.get(segment) {
                 if Self::is_dynamic_segment(segment) {
-                    current_node.dynamic_segment = Some(segment_key.clone());
+                    current_node = Self::insert_dynamic_segment(current_node, segment_key);
+                    continue;
                 }
                 current_node
                     .children
@@ -55,6 +56,13 @@ impl<T> SegmentTrie<T> {
             current_node = current_node.children.get_mut(segment).unwrap();
         }
         current_node.value = Some(value);
+    }
+
+    fn insert_dynamic_segment(node: &mut Node<T>, segment: String) -> &mut Node<T> {
+        if node.dynamic_segment.is_none() {
+            node.dynamic_segment = Some(Box::new(Node::with_static_segment(segment)));
+        }
+        node.dynamic_segment.as_mut().unwrap()
     }
 
     pub fn retrieve_value(self: &Self, key: &str) -> &Option<T> {
@@ -68,7 +76,7 @@ impl<T> SegmentTrie<T> {
             }
 
             if let Some(dynamic_segment) = &current_node.dynamic_segment {
-                current_node = current_node.children.get(dynamic_segment).unwrap();
+                current_node = &dynamic_segment;
                 continue;
             }
             return &None;
@@ -134,8 +142,11 @@ mod tests {
         retrieved_handler = trie.retrieve_value("/user/pepik/address");
         assert_eq!(30, retrieved_handler.unwrap());
 
+        trie.insert("/family/:name/:garden", 2);
         trie.insert("/family/:name", 1);
         retrieved_handler = trie.retrieve_value("/family/albertovi");
         assert_eq!(1, retrieved_handler.unwrap());
+        retrieved_handler = trie.retrieve_value("/family/albertovi/zahradka");
+        assert_eq!(2, retrieved_handler.unwrap());
     }
 }
