@@ -1,25 +1,18 @@
-use http_body_util::Full;
-use hyper::body::Bytes;
+use crate::handler::{ByeWorldHandler, DefaultErrorHandler, HelloWorldHandler, RequestHandler};
+use crate::service::router_service::RouterSevice;
 use hyper::server::conn::http1;
-use hyper::{Error, Request, Response};
 use hyper_util::rt::TokioIo;
 use router::Router;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
-use crate::service::router_service::RouterSevice;
+mod handler;
+mod http;
 mod router;
 mod service;
 mod trie;
 mod util;
-
-async fn hello(req: Request<hyper::body::Incoming>) -> Result<Response<Full<Bytes>>, Error> {
-    Ok(Response::new(Full::new(Bytes::from(format!(
-        "Hello, {}!",
-        req.uri().path()
-    )))))
-}
 
 async fn create_tcp_listener() -> Result<TcpListener, std::io::Error> {
     let addr = SocketAddr::from(([127, 0, 0, 1], 8080));
@@ -28,12 +21,13 @@ async fn create_tcp_listener() -> Result<TcpListener, std::io::Error> {
 }
 
 fn add_routes(router: &mut Router) {
-    router.get("/family/:user", |req| Box::pin(hello(req)));
+    router.get("/family/:user", HelloWorldHandler::handle);
+    router.get("/family/:user/bye", ByeWorldHandler::handle);
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let mut router = Router::new();
+    let mut router = Router::with_fallback_handler(DefaultErrorHandler::handle);
     add_routes(&mut router);
     let router_service = Arc::new(RouterSevice { router: router });
     let listener = create_tcp_listener().await?;
