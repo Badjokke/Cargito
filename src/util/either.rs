@@ -1,12 +1,7 @@
-use std::{
-    error::Error,
-    fmt::{self, Debug},
-};
-
 #[derive(Debug)]
 pub struct Either<L, R> {
-    left: Option<L>,
-    right: Option<R>,
+    pub left: Option<L>,
+    pub right: Option<R>,
 }
 
 impl<L, R> Either<L, R> {
