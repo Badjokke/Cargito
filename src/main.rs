@@ -1,5 +1,4 @@
-use crate::handler::{ByeWorldHandler, DefaultErrorHandler, HelloWorldHandler, RequestHandler};
-use crate::service::router_service::RouterSevice;
+use crate::service::{DefaultErrorService, HelloWorldService, RouterSevice};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
 use router::Router;
@@ -7,7 +6,6 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
-mod handler;
 mod http;
 mod router;
 mod service;
@@ -21,13 +19,12 @@ async fn create_tcp_listener() -> Result<TcpListener, std::io::Error> {
 }
 
 fn add_routes(router: &mut Router) {
-    router.get("/family/:user", HelloWorldHandler::handle);
-    router.get("/family/:user/bye", ByeWorldHandler::handle);
+    router.get("/family/:user", Box::pin(HelloWorldService::new()));
 }
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let mut router = Router::with_fallback_handler(DefaultErrorHandler::handle);
+    let mut router = Router::with_fallback_handler(Box::pin(DefaultErrorService::new()));
     add_routes(&mut router);
     let router_service = Arc::new(RouterSevice { router: router });
     let listener = create_tcp_listener().await?;

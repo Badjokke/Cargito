@@ -1,5 +1,5 @@
-use crate::handler::HandlerFuture;
 use crate::http::util;
+use crate::router::HandlerFuture;
 use crate::{http::HttpErrorResult, router::Router};
 use http_body_util::Full;
 use hyper::{

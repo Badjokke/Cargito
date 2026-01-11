@@ -1,12 +1,32 @@
-use crate::handler;
-use crate::trie::SegmentTrie;
-use hyper::{body::Incoming, Method, Request};
+use std::future::Future;
+use std::pin::Pin;
 
-type Handler = fn(Request<Incoming>) -> handler::HandlerFuture;
+use crate::http::HttpErrorResult;
+use crate::trie::SegmentTrie;
+use http_body_util::Full;
+use hyper::{
+    body::{Bytes, Incoming},
+    service::Service,
+    Method, Request, Response,
+};
+type HandlerResult = Response<Full<Bytes>>;
+type HandlerError = HttpErrorResult;
+pub type HandlerFuture = Pin<Box<dyn Future<Output = Result<HandlerResult, HandlerError>> + Send>>;
+type Handler = Pin<
+    Box<
+        dyn Service<
+                Request<Incoming>,
+                Response = HandlerResult,
+                Error = HandlerError,
+                Future = HandlerFuture,
+            > + Send
+            + Sync,
+    >,
+>;
 
 pub struct Router {
     handlers: SegmentTrie<Handler>,
-    request_interceptors: Vec<fn(&mut Request<Incoming>)>,
+    request_interceptors: Vec<Box<dyn Fn(&mut Request<Incoming>) + Send + Sync>>,
     fallback_handler: Option<Handler>,
 }
 
@@ -35,15 +55,15 @@ impl Router {
         );
     }
 
-    pub fn handle_request(self: &Self, mut request: Request<Incoming>) -> handler::HandlerFuture {
+    pub fn handle_request(self: &Self, mut request: Request<Incoming>) -> HandlerFuture {
         self.apply_request_interceptors(&mut request);
         let path = format!("{} {}", request.method().as_str(), request.uri().path());
         println!("Handling request for path: {path}");
         if let Some(handler) = self.handlers.retrieve_value(path.as_str()) {
-            return handler(request);
+            return handler.call(request);
         }
-        if let Some(fallback_handler) = self.fallback_handler {
-            return fallback_handler(request);
+        if let Some(fallback_handler) = &self.fallback_handler {
+            return fallback_handler.call(request);
         }
         panic!("No handler for {path}");
     }
