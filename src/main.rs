@@ -1,4 +1,4 @@
-use crate::service::{DefaultErrorService, HelloWorldService, RouterSevice};
+use crate::service::{DefaultErrorService, MasterPlaylistService, RouterSevice};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
 use router::Router;
@@ -19,7 +19,10 @@ async fn create_tcp_listener() -> Result<TcpListener, std::io::Error> {
 }
 
 fn add_routes(router: &mut Router) {
-    router.get("/family/:user", Box::pin(HelloWorldService::new()));
+    router.get(
+        "/movie/:movie_title",
+        Box::pin(MasterPlaylistService::new()),
+    );
 }
 
 #[tokio::main]
