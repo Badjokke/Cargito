@@ -1,4 +1,4 @@
-use crate::service::{DefaultErrorService, MasterPlaylistService, RouterSevice};
+use crate::service::{DefaultErrorService, MasterPlaylistService, MediaService, RouterSevice};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
 use router::Router;
@@ -22,6 +22,10 @@ fn add_routes(router: &mut Router) {
     router.get(
         "/movie/:movie_title",
         Box::pin(MasterPlaylistService::new()),
+    );
+    router.get(
+        "/movie/:movie_title/:quality/:file",
+        Box::pin(MediaService::new()),
     );
 }
 
