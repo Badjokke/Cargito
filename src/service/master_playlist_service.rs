@@ -8,7 +8,10 @@ use std::io::ErrorKind;
 use std::{future::Future, pin::Pin};
 use util::playlist_repository::PlaylistRepository;
 
-use crate::{http::HttpErrorResult, util};
+use crate::{
+    http::headers::MEDIA_CONTENT_TYPE, http::headers::PUBLIC_CACHE_HEADER, http::HttpErrorResult,
+    util,
+};
 
 pub struct MasterPlaylistService {}
 
@@ -41,12 +44,12 @@ impl Service<Request<Incoming>> for MasterPlaylistService {
 }
 
 impl MasterPlaylistService {
-    const CONTENT_TYPE: (&str, &str) = ("Content-Type", "application/vnd.apple.mpegurl");
-    const CONTENT_ENCODING: (&str, &str) = ("Content-Encoding", "gzip");
     const ROUTE_PARAM_COUNT: usize = 2;
+
     pub fn new() -> Self {
         MasterPlaylistService {}
     }
+
     fn load_master_playlist_file(movie_name: &String) -> Result<Bytes, ErrorKind> {
         match PlaylistRepository::load_master_playlist(movie_name) {
             Ok(content) => Ok(Bytes::from(content)),
@@ -68,8 +71,8 @@ impl MasterPlaylistService {
 
     fn create_success_response(body: Full<Bytes>) -> Response<Full<Bytes>> {
         Response::builder()
-            .header(Self::CONTENT_TYPE.0, Self::CONTENT_TYPE.1)
-            .header(Self::CONTENT_ENCODING.0, Self::CONTENT_ENCODING.1)
+            .header(MEDIA_CONTENT_TYPE, MEDIA_CONTENT_TYPE)
+            .header(PUBLIC_CACHE_HEADER, PUBLIC_CACHE_HEADER)
             .status(StatusCode::OK)
             .body(body)
             .expect("Failed to build response with builder")

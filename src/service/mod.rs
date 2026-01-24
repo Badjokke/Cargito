@@ -1,8 +1,8 @@
 mod default_error_service;
-mod hello_world_service;
-mod playlist_service;
+mod master_playlist_service;
+mod media_service;
 mod router_service;
 pub use {
-    default_error_service::DefaultErrorService, hello_world_service::HelloWorldService,
-    playlist_service::MasterPlaylistService, router_service::RouterSevice,
+    default_error_service::DefaultErrorService, master_playlist_service::MasterPlaylistService,
+    media_service::MediaService, router_service::RouterSevice,
 };
