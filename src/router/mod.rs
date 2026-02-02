@@ -1,8 +1,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use crate::http::HttpErrorResult;
 use crate::trie::SegmentTrie;
+use crate::{http::HttpErrorResult, service::CorsService};
 use http_body_util::Full;
 use hyper::{
     body::{Bytes, Incoming},
@@ -31,20 +31,22 @@ pub struct Router {
 }
 
 impl Router {
-    pub fn new() -> Self {
-        return Router {
-            handlers: SegmentTrie::new(),
-            request_interceptors: vec![],
-            fallback_handler: None,
-        };
-    }
-
     pub fn with_fallback_handler(fallback_handler: Handler) -> Self {
-        return Router {
+        let mut router = Router {
             handlers: SegmentTrie::new(),
             request_interceptors: vec![],
             fallback_handler: Some(fallback_handler),
         };
+        router.register_cors_handler();
+        router
+    }
+
+    fn register_cors_handler(&mut self) {
+        println!("Registering cors handler");
+        self.handlers.insert(
+            format!("{} {}", Method::OPTIONS.as_str(), "/").as_str(),
+            Box::pin(CorsService::new()),
+        );
     }
 
     pub fn get(self: &mut Self, path: &str, handler: Handler) {

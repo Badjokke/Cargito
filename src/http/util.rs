@@ -31,6 +31,7 @@ pub fn create_success_response_for_media(body: Full<Bytes>) -> Response<Full<Byt
     Response::builder()
         .header(MEDIA_CONTENT_TYPE, MEDIA_CONTENT_TYPE)
         .header(PUBLIC_CACHE_HEADER, PUBLIC_CACHE_HEADER)
+        .header("Access-Control-Allow-Origin", "*")
         .status(StatusCode::OK)
         .body(body)
         .expect("Failed to build response with builder")

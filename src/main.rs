@@ -1,4 +1,6 @@
-use crate::service::{DefaultErrorService, MasterPlaylistService, MediaService, RouterSevice};
+use crate::service::{
+    CorsService, DefaultErrorService, MasterPlaylistService, MediaService, RouterSevice,
+};
 use hyper::server::conn::http1;
 use hyper_util::rt::TokioIo;
 use router::Router;
@@ -13,7 +15,7 @@ mod trie;
 mod util;
 
 async fn create_tcp_listener() -> Result<TcpListener, std::io::Error> {
-    let addr = SocketAddr::from(([127, 0, 0, 1], 8080));
+    let addr = SocketAddr::from(([127, 0, 0, 1], 8082));
     // We create a TcpListener and bind it to 127.0.0.1:3000
     TcpListener::bind(addr).await
 }
