@@ -9,7 +9,11 @@ use std::{future::Future, pin::Pin};
 use util::playlist_repository::PlaylistRepository;
 
 use crate::{
-    http::headers::MEDIA_CONTENT_TYPE, http::headers::PUBLIC_CACHE_HEADER, http::HttpErrorResult,
+    http::{
+        headers::{MEDIA_CONTENT_TYPE, PUBLIC_CACHE_HEADER},
+        util::create_success_response_for_media,
+        HttpErrorResult,
+    },
     util,
 };
 
@@ -30,7 +34,7 @@ impl Service<Request<Incoming>> for MasterPlaylistService {
         let movie_name = movie_name_result.unwrap();
         Box::pin(async move {
             match Self::load_master_playlist_file(&movie_name) {
-                Ok(bytes) => Ok(Self::create_success_response(Full::new(bytes))),
+                Ok(bytes) => Ok(create_success_response_for_media(Full::new(bytes))),
                 Err(e) => {
                     println!(
                         "Error loading master playlist file for movie {movie_name}, reason: {:?}",
@@ -67,15 +71,6 @@ impl MasterPlaylistService {
             return Err(HttpErrorResult::new(StatusCode::BAD_REQUEST, None));
         }
         Ok(parts[1].to_string())
-    }
-
-    fn create_success_response(body: Full<Bytes>) -> Response<Full<Bytes>> {
-        Response::builder()
-            .header(MEDIA_CONTENT_TYPE, MEDIA_CONTENT_TYPE)
-            .header(PUBLIC_CACHE_HEADER, PUBLIC_CACHE_HEADER)
-            .status(StatusCode::OK)
-            .body(body)
-            .expect("Failed to build response with builder")
     }
 }
 #[cfg(test)]
